@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Замена имён и названий в Excel прямо в браузере.">
+    <meta name="theme-color" content="#f4f7f5">
+    <title>Анонимизация Excel</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="shell topbar-inner">
+        <div class="brand"><span class="brand-icon" aria-hidden="true">▦</span> Анонимизатор</div>
+        <span class="privacy"><span aria-hidden="true"></span> Обработка в браузере</span>
+      </div>
+    </header>
+    <main class="shell">
+      <div class="intro">
+        <h1>Анонимизация Excel</h1>
+        <p>Замените имена и названия в книге Excel случайными словами.</p>
+      </div>
+      <div class="layout">
+        <section class="panel upload" aria-labelledby="upload-title">
+          <div class="panel-heading">
+            <h2 id="upload-title">Файл Excel</h2>
+            <p>Обрабатываются все листы, включая скрытые.</p>
+          </div>
+          <input type="file" id="file" accept=".xlsx" class="visually-hidden" tabindex="-1" aria-label="Файл Excel">
+          <div class="drop" id="drop">
+            <div class="file-icon" aria-hidden="true"><span>▦</span></div>
+            <strong>Перетащите файл сюда</strong>
+            <p><button class="text-button" type="button" id="choose">Выберите файл</button> на устройстве</p>
+            <span class="file-limit">.xlsx до 25 МБ</span>
+          </div>
+          <div id="picked" class="picked" hidden>
+            <div class="picked-details"><strong id="filename"></strong><small id="filesize"></small></div>
+            <button type="button" class="text-button" id="remove">Удалить</button>
+          </div>
+          <p class="error" id="error" role="alert" hidden></p>
+          <div class="actions">
+            <button class="primary" type="button" id="anonymize" disabled>Сделать анонимным</button>
+            <p role="status" id="status"></p>
+          </div>
+          <section class="review" id="review" hidden aria-labelledby="review-title">
+            <h2 id="review-title" tabindex="-1">Проверьте совпадения</h2>
+            <p id="review-description"></p>
+            <p class="notice" id="content-notice" hidden>В дополнительных данных книги могут остаться исходные имена. Проверьте вложения, внешние ссылки, кэш сводных таблиц и сведения об учётных записях.</p>
+            <div class="match-list" id="matches" aria-label="Имена и названия"></div>
+            <form class="manual" id="manual">
+              <label for="phrase">Добавить имя или название</label>
+              <div class="field-row">
+                <input id="phrase" maxlength="180" required placeholder="Например, Лунный проект">
+                <button class="secondary" type="submit">Добавить</button>
+              </div>
+            </form>
+            <button class="primary" type="button" id="download" disabled>Скачать Excel</button>
+            <p role="status" id="download-status"></p>
+          </section>
+        </section>
+        <aside class="guide" aria-labelledby="guide-title">
+          <div class="sheet-illustration" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <h2 id="guide-title">Что будет заменено</h2>
+          <ul>
+            <li>Имена и ФИО</li>
+            <li>Названия организаций</li>
+            <li>Другие названия из книги</li>
+          </ul>
+          <p>Одинаковые имена получают одну замену во всей книге. После проверки файл скачается с суффиксом <span>_anonimated</span>.</p>
+          <p class="local-note">Исходная книга остаётся на вашем устройстве.</p>
+        </aside>
+      </div>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
