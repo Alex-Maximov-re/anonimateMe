@@ -11,6 +11,7 @@ const picked = byId('picked')
 const anonymize = byId('anonymize')
 const review = byId('review')
 const matches = byId('matches')
+const toggleMatches = byId('toggle-matches')
 const download = byId('download')
 const status = byId('status')
 const downloadStatus = byId('download-status')
@@ -62,8 +63,11 @@ function selectFile(file) {
   anonymize.disabled = false
 }
 
-function updateDownload() {
-  download.disabled = pendingDownload || !Array.from(choices.values()).some(choice => choice.checked)
+function updateSelection() {
+  const selectedCount = Array.from(choices.values()).filter(choice => choice.checked).length
+  toggleMatches.hidden = choices.size === 0
+  toggleMatches.textContent = selectedCount === choices.size ? 'Снять все отметки' : 'Выбрать все'
+  download.disabled = pendingDownload || selectedCount === 0
 }
 
 function addChoice(value) {
@@ -73,19 +77,17 @@ function addChoice(value) {
   const existing = choices.get(key)
   if (existing) {
     existing.checked = true
-    updateDownload()
     return
   }
   const checkbox = document.createElement('input')
   checkbox.type = 'checkbox'
   checkbox.checked = true
   checkbox.value = name
-  checkbox.addEventListener('change', updateDownload)
+  checkbox.addEventListener('change', updateSelection)
   const label = document.createElement('label')
   label.append(checkbox, document.createTextNode(name))
   matches.append(label)
   choices.set(key, checkbox)
-  updateDownload()
 }
 
 function save({ filename, bytes }) {
@@ -118,7 +120,7 @@ function handleResult({ data }) {
     if (review.hidden) anonymize.disabled = false
     showError(data.message)
   }
-  updateDownload()
+  updateSelection()
 }
 
 async function inspect() {
@@ -164,17 +166,24 @@ document.addEventListener('drop', event => {
   drop.classList.remove('dragging')
   if (event.dataTransfer.files.length) selectFile(event.dataTransfer.files[0])
 })
+toggleMatches.addEventListener('click', () => {
+  const checkboxes = Array.from(choices.values())
+  const checked = checkboxes.some(choice => !choice.checked)
+  for (const checkbox of checkboxes) checkbox.checked = checked
+  updateSelection()
+})
 byId('manual').addEventListener('submit', event => {
   event.preventDefault()
   if (!phrase.value.trim()) return
   addChoice(phrase.value)
+  updateSelection()
   phrase.value = ''
   phrase.focus()
 })
 download.addEventListener('click', () => {
   const names = Array.from(choices.values()).filter(choice => choice.checked).map(choice => choice.value)
   pendingDownload = true
-  updateDownload()
+  updateSelection()
   downloadStatus.textContent = 'Готовим файл…'
   worker.postMessage({ type: 'export', names })
 })

@@ -76,9 +76,10 @@ p { line-height: 1.55; }
 .review { border-top: 1px solid var(--border); margin-top: 24px; padding-top: 22px; }
 .review h2:focus { outline: 0; }
 .notice { background: #fff5dc; color: #6a4b11; padding: 10px 12px; border-radius: 8px; }
+.match-toggle { display: block; margin: 10px 0 3px auto; padding: 7px 0; }
 .match-list:empty { display: none; }
 .match-list {
-  display: grid; max-height: 240px; overflow: auto; margin-top: 14px; padding: 5px 12px;
+  display: grid; max-height: 240px; overflow: auto; padding: 5px 12px;
   border: 1px solid var(--border); border-radius: 8px;
 }
 .match-list label {
