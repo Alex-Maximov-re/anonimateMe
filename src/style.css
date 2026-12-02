@@ -98,6 +98,11 @@ p { line-height: 1.55; }
 .guide p { margin: 0; color: #395c4e; }
 .guide p span { font-family: "IBM Plex Mono", Consolas, monospace; font-size: .94em; font-weight: 700; }
 .guide .local-note { border-top: 1px solid #c8dcd0; padding-top: 15px; margin-top: 18px; font-size: .875rem; }
+.app-version {
+  position: fixed; right: 16px; bottom: 12px; padding: 3px 7px; border-radius: 6px;
+  background: #f3f6f4; color: var(--muted); font-size: .8125rem;
+  font-variant-numeric: tabular-nums; pointer-events: none;
+}
 .sheet-illustration {
   display: grid; grid-template-columns: 19px 19px; gap: 4px; width: max-content;
   border-radius: 9px; margin-bottom: 17px; padding: 12px 9px 8px;

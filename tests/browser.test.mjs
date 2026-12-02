@@ -6,6 +6,20 @@ import { chromium } from 'playwright-core'
 import { build, preview } from 'vite'
 import { sampleWorkbook } from './fixture.mjs'
 
+async function assertVersionAtBottomRight(page) {
+  const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
+  const [major, minor, patch] = version.split('.')
+  const twoDigits = new Intl.NumberFormat('en-US', { minimumIntegerDigits: 2, useGrouping: false })
+  const label = page.getByText('v ' + major + '.' + twoDigits.format(minor) + '.' + twoDigits.format(patch), { exact: true })
+  await label.waitFor({ timeout: 5000 })
+  const box = await label.boundingBox()
+  const viewport = page.viewportSize()
+  const right = viewport.width - box.x - box.width
+  const bottom = viewport.height - box.y - box.height
+  assert.ok(right >= 0 && right <= 24)
+  assert.ok(bottom >= 0 && bottom <= 24)
+}
+
 test('uploads a workbook, reviews names and downloads the edited .xlsx', { timeout: 35000 }, async t => {
   await build({ logLevel: 'error' })
   const server = await preview({
@@ -23,6 +37,7 @@ test('uploads a workbook, reviews names and downloads the edited .xlsx', { timeo
   const origin = 'http://127.0.0.1:' + address.port
   await page.goto(origin)
   await page.getByRole('heading', { name: 'Анонимизация Excel' }).waitFor({ timeout: 5000 })
+  await assertVersionAtBottomRight(page)
   const anonymize = page.getByRole('button', { name: 'Сделать анонимным' })
   assert.equal(await anonymize.isEnabled(), false)
   await page.locator('input[type=file]').setInputFiles({
@@ -49,4 +64,5 @@ test('uploads a workbook, reviews names and downloads the edited .xlsx', { timeo
 
   await page.setViewportSize({ width: 390, height: 844 })
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true)
+  await assertVersionAtBottomRight(page)
 })

@@ -1,6 +1,10 @@
+import { version } from '../package.json'
 import './style.css'
 
 const byId = id => document.getElementById(id)
+const [major, minor, patch] = version.split('.')
+byId('app-version').textContent = 'v ' + [major, minor.padStart(2, '0'), patch.padStart(2, '0')].join('.')
+
 const input = byId('file')
 const drop = byId('drop')
 const picked = byId('picked')
