@@ -64,6 +64,22 @@ test('finds lowercase legal forms without including sentence punctuation', () =>
   assert.match(exportedParts(workbook, ['ооо Маяк'])['xl/comments1.xml'], /Договор с \p{L}+\. Акт готов\./u)
 })
 
+test('finds abbreviated and declined state corporation names in cell text', () => {
+  const phrase = 'для Государственной корпорации "РОСПАНОС"'
+  const workbook = inspectWorkbook(sampleWorkbook({
+    'xl/worksheets/sheet2.xml': '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1">' +
+      '<c r="A1" t="inlineStr"><is><t>' + phrase + '</t></is></c>' +
+      '<c r="B1" t="inlineStr"><is><t>Госкорпорация РОСПАНОС</t></is></c>' +
+      '</row></sheetData></worksheet>',
+  }))
+  const names = ['Государственной корпорации "РОСПАНОС"', 'Госкорпорация РОСПАНОС']
+  for (const name of names) assert.ok(workbook.candidates.includes(name), name)
+  const sheet = exportedParts(workbook, workbook.candidates)['xl/worksheets/sheet2.xml']
+  assert.match(sheet, /<t>для \p{L}+<\/t>/u)
+  assert.match(sheet, /r="B1"[^>]*><is><t>\p{L}+<\/t>/u)
+  assert.doesNotMatch(sheet, /РОСПАНОС/)
+})
+
 test('replaces names in threaded comments and their author records', () => {
   const ns = 'http://schemas.microsoft.com/office/spreadsheetml/2018/threadedcomments'
   const comments = '<ThreadedComments xmlns="' + ns + '"><threadedComment ref="A1" personId="p1"><text>Автор: Александра Волкова</text><mentions><mention startIndex="7" length="19" personId="p1"/></mentions></threadedComment></ThreadedComments>'

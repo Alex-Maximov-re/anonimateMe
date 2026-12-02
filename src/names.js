@@ -1,5 +1,12 @@
-const legalForm = 'ООО АО ПАО ОАО ЗАО НКО АНО ФГУП ГУП МУП ИП LLC LLP LTD INC GMBH'.split(' ')
-  .map(form => Array.from(form, letter => '[' + letter + letter.toLowerCase() + ']').join(''))
+const legalForm = [
+  ...'ООО АО ПАО ОАО ЗАО НКО АНО ФГУП ГУП МУП ИП LLC LLP LTD INC GMBH'.split(' '),
+  'госкорпорация', 'госкорпорации', 'госкорпорацию', 'госкорпорацией',
+  'государственная корпорация', 'государственной корпорации',
+  'государственную корпорацию', 'государственной корпорацией',
+]
+  .map(form => form.split(' ').map(part =>
+    Array.from(part, letter => '[' + letter.toUpperCase() + letter.toLowerCase() + ']').join(''),
+  ).join('\\s+'))
   .join('|')
 const word = /[\p{L}\p{M}\p{N}_]+|[^\s\p{L}\p{M}\p{N}_]/gu
 const personPart = '[А-ЯЁ][а-яё]+(?:-[А-ЯЁ][а-яё]+)?'
