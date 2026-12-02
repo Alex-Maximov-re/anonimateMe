@@ -76,7 +76,11 @@ p { line-height: 1.55; }
 .review { border-top: 1px solid var(--border); margin-top: 24px; padding-top: 22px; }
 .review h2:focus { outline: 0; }
 .notice { background: #fff5dc; color: #6a4b11; padding: 10px 12px; border-radius: 8px; }
+.match-groups { display: grid; gap: 12px; margin-top: 16px; }
+.match-group { min-width: 0; padding: 13px 15px; border: 1px solid var(--border); border-radius: 10px; }
+.match-group h3 { margin: 0; font-size: 1rem; }
 .match-toggle { display: block; margin: 10px auto 3px 13px; padding: 7px 0; }
+.match-empty { margin: 5px 0 0; color: var(--muted); font-size: .9rem; }
 .match-list:empty { display: none; }
 .match-list {
   display: grid; max-height: 240px; overflow: auto; padding: 5px 12px;
@@ -92,6 +96,13 @@ p { line-height: 1.55; }
 .manual label { display: block; font-size: .9rem; font-weight: 650; margin-bottom: 6px; }
 .field-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .field-row input { flex: 1 1 180px; min-width: 0; padding: 9px 11px; border: 1px solid #9db6a9; border-radius: 8px; }
+.field-row select {
+  min-width: 0; max-width: 100%; padding: 9px 28px 9px 11px; border: 1px solid #9db6a9; border-radius: 8px;
+  color: inherit; background: #fff; font: inherit; appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, #395c4e 50%), linear-gradient(135deg, #395c4e 50%, transparent 50%);
+  background-size: 5px 5px; background-repeat: no-repeat;
+  background-position: right 14px center, right 9px center;
+}
 #download-status:not(:empty) { margin-top: 8px; }
 .guide { background: #e6f0eb; border-color: #d6e5dc; }
 .guide ul { display: grid; gap: 10px; padding-left: 20px; margin-block: 15px 20px; }

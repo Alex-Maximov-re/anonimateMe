@@ -43,8 +43,8 @@ export function sampleWorkbook(extra = {}) {
       <row r="4"><c r="B4" t="str"><f>"Иванов Иван Иванович"</f><v>Иванов Иван Иванович</v></c></row>
     </sheetData></worksheet>`,
     'xl/worksheets/sheet2.xml': `<worksheet xmlns="${main}"><sheetData>
-      <row r="1"><c r="A1" t="inlineStr"><is><t>Ответственный: иванов  Иван Иванович</t></is></c><c r="B1"><v>42</v></c></row>
-      <row r="2"><c r="A2" t="inlineStr"><is><t>Код Небула и НебулаПлюс</t></is></c><c r="B2" t="inlineStr"><is><t>Договор с ООО «Маяк»</t></is></c></row>
+      <row r="1"><c r="A1" t="inlineStr"><is><t>Ответственный: иванов  Иван Иванович</t></is></c><c r="B1"><v>42</v></c><c r="C1" t="inlineStr"><is><t>ИНН</t></is></c></row>
+      <row r="2"><c r="A2" t="inlineStr"><is><t>Код Небула и НебулаПлюс</t></is></c><c r="B2" t="inlineStr"><is><t>Договор с ООО «Маяк»</t></is></c><c r="C2"><v>7701234567</v></c></row>
     </sheetData></worksheet>`,
     'xl/comments1.xml': `<comments xmlns="${main}"><authors><author>Иванов Иван Иванович</author></authors><commentList><comment ref="B1" authorId="0"><text><t>Проверено: ООО «Маяк»</t></text></comment></commentList></comments>`,
     'docProps/core.xml': '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:creator>Иванов Иван Иванович</dc:creator></cp:coreProperties>',

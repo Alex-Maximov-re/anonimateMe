@@ -1,8 +1,13 @@
 const legalForm = [
-  ...'ООО АО ПАО ОАО ЗАО НКО АНО ФГУП ГУП МУП ИП LLC LLP LTD INC GMBH'.split(' '),
+  ...'ООО АО ПАО НАО ОАО ЗАО НКО АНО ФГУП ГУП МУП МКП ИП ТОО ОДО ЧУП КФХ СПК ТСЖ СНТ ФГБУ ФГБОУ ФКУ ГБУ МБУ ГАУ МАУ ГКУ МКУ КГУ ФОНД LLC LLP JSC PLC LTD INC GMBH'.split(' '),
   'госкорпорация', 'госкорпорации', 'госкорпорацию', 'госкорпорацией',
   'государственная корпорация', 'государственной корпорации',
   'государственную корпорацию', 'государственной корпорацией',
+  'общество с ограниченной ответственностью', 'общества с ограниченной ответственностью',
+  'обществу с ограниченной ответственностью', 'обществом с ограниченной ответственностью',
+  'публичное акционерное общество', 'публичного акционерного общества',
+  'акционерное общество', 'акционерного общества',
+  'индивидуальный предприниматель', 'индивидуального предпринимателя',
 ]
   .map(form => form.split(' ').map(part =>
     Array.from(part, letter => '[' + letter.toUpperCase() + letter.toLowerCase() + ']').join(''),
@@ -25,7 +30,10 @@ const organization = new RegExp(
   '(?:«[^»\\r\\n]{1,120}»|„[^“\\r\\n]{1,120}“|“[^”\\r\\n]{1,120}”|"[^"\\r\\n]{1,120}"|' +
   '(?<=\\s)' + organizationWord + '(?:[ \\t]+' + organizationWord + '){0,3})', 'gu',
 )
-const nameHeader = /^(?:фио(?: сотрудника| клиента| руководителя| представителя| ответственного)?|ф\.?\s*и\.?\s*о\.?|полное имя|имя|фамилия|отчество|сотрудник|контрагент|организация|компания|название|наименование(?: (?:организации|компании|контрагента|проекта|товара))?|название (?:организации|компании|контрагента|проекта|товара)|поставщик|покупатель|full name|first name|last name|employee name|company(?: name)?|organization(?: name)?|supplier|customer|name)$/iu
+const trailingOrganization = new RegExp(
+  '(?<![\\p{L}\\p{N}_])' + organizationWord + '(?:[ \\t]+' + organizationWord + '){0,3}?,?' +
+  '[ \\t]+(?:LLC|L\\.?L\\.?C|LLP|Ltd|Inc|Corp|Corporation|GmbH|PLC|JSC|S\\.A)\\.?(?![\\p{L}\\p{N}_])', 'gu',
+)
 const summary = /^(?:всего|итог[ои]?|сумма|total|subtotal)(?:[:.]|\s|$)/iu
 const words = 'Агат Айва Альфа Астра Атлас Багет Базальт Бамбук Барвинок Берилл Бисер Бук Буревестник Валенок Вереск Ветер Вишня Волна Вулкан Галька Гейзер Гиацинт Горизонт Гранат Графит Гроза Дуб Дюна Ель Жасмин Жёлудь Жимолость Заир Зефир Зима Иволга Изумруд Иней Ирис Искра Калина Камыш Кедр Клевер Клен Коралл Космос Кристалл Лагуна Лаванда Лазурь Лайм Ландыш Лён Лилия Лотос Луна Магма Малахит Манго Миндаль Молния Мрамор Мята Нарцисс Облако Обсидиан Олива Оникс Опал Орбита Орхидея Осина Папоротник Парус Песок Пион Пихта Платан Плющ Прибой Пурпур Ракита Рассвет Риф Роса Рубин Сапфир Свирель Север Слива Слюда Снег Соболь Сокол Сосна Сфера Топаз Туман Тундра Утёс Факел Фиалка Финик Флюорит Халцедон Хвоя Цапля Цитрин Чайка Черёмуха Шёлк Эдельвейс Эфир Юпитер Яблоня Ялта Янтарь Ясень'.split(' ')
 
@@ -34,18 +42,25 @@ export function normalize(text) {
 }
 
 export function automaticNames(text) {
-  return [organization, fullName, initials].flatMap(pattern =>
-    Array.from(text.matchAll(pattern), match => match[0].trim()),
+  const organizations = []
+  for (const match of [...text.matchAll(organization), ...text.matchAll(trailingOrganization)]
+    .sort((a, b) => a.index - b.index || b[0].length - a[0].length)) {
+    const previous = organizations.at(-1)
+    if (!previous || match.index >= previous.index + previous[0].length) organizations.push(match)
+  }
+  const people = [fullName, initials].flatMap(pattern =>
+    Array.from(text.matchAll(pattern))
+      .filter(match => !organizations.some(company =>
+        match.index < company.index + company[0].length && company.index < match.index + match[0].length,
+      ))
+      .map(match => match[0].trim()),
   )
-}
-
-export function isNameHeader(text) {
-  return nameHeader.test(text.trim())
+  return { organizations: organizations.map(match => match[0].trim()), people }
 }
 
 export function isNameValue(text) {
   return text.trim().length <= 180 && /\p{L}/u.test(text) &&
-    !isNameHeader(text) && !summary.test(text.trim()) && !/^(?:н\/д|n\/a|нет)$/iu.test(text.trim())
+    !summary.test(text.trim()) && !/^(?:н\/д|n\/a|нет)$/iu.test(text.trim())
 }
 
 export function makeReplacer(names, reserved) {

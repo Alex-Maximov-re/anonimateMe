@@ -9,6 +9,104 @@ function exportedParts(workbook, names) {
   return Object.fromEntries(Object.entries(parts).map(([name, bytes]) => [name, strFromU8(bytes)]))
 }
 
+test('groups contextual business data and keeps selected numbers numeric', () => {
+  const ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+  const sheet = '<worksheet xmlns="' + ns + '"><sheetData>' +
+    '<row r="1">' + ['ИНН', 'Сумма', 'Артикул', 'Организация', 'ФИО', 'Дата', 'Комментарий'].map(
+      (label, i) => '<c r="' + 'ABCDEFG'[i] + '1" t="inlineStr"><is><t>' + label + '</t></is></c>',
+    ).join('') + '</row><row r="2">' +
+    '<c r="A2"><v>7701234567</v></c><c r="B2" s="1"><v>1234.50</v></c>' +
+    '<c r="C2" t="inlineStr"><is><t>SKU-0017</t></is></c>' +
+    '<c r="D2" t="inlineStr"><is><t>Северный завод</t></is></c>' +
+    '<c r="E2" t="inlineStr"><is><t>Анна Волкова</t></is></c>' +
+    '<c r="F2"><v>45292</v></c><c r="G2"><v>1234.50</v></c></row>' +
+    '<row r="3"><c r="B3" s="2"><v>45293</v></c><c r="G3"><f>B2*2</f><v>2469</v></c>' +
+    '<c r="H3" t="inlineStr"><is><t>Договор № АБ-17/24; ИНН: 7701234567</t></is></c></row>' +
+    '</sheetData></worksheet>'
+  const workbook = inspectWorkbook(sampleWorkbook({
+    'xl/worksheets/sheet2.xml': sheet,
+    'xl/styles.xml': '<styleSheet xmlns="' + ns + '"><cellXfs><xf numFmtId="0"/><xf numFmtId="2"/><xf numFmtId="14"/></cellXfs></styleSheet>',
+  }))
+  const values = key => workbook.groups[key].map(item => item.value)
+  assert.ok(values('organizations').includes('Северный завод'))
+  assert.ok(values('organizations').includes('7701234567'))
+  assert.ok(values('people').includes('Анна Волкова'))
+  assert.ok(values('accounting').includes('1234.50'))
+  assert.ok(values('accounting').includes('SKU-0017'))
+  assert.ok(values('accounting').includes('АБ-17/24'))
+  assert.ok(!values('accounting').includes('45293'))
+  const parts = exportedParts(workbook, [...workbook.groups.organizations, ...workbook.groups.accounting])
+  const output = parts['xl/worksheets/sheet2.xml']
+  const inn = output.match(/r="A2"><v>(\d{10})<\/v>/)?.[1]
+  assert.ok(inn)
+  assert.doesNotMatch(output, /7701234567|SKU-0017|АБ-17\/24|Северный завод/)
+  assert.ok(output.includes('ИНН: ' + inn))
+  assert.match(output, /r="B2" s="1"><v>\d{4}\.\d{2}<\/v>/)
+  assert.doesNotMatch(output, /r="B2" s="1"><v>1234\.50/)
+  assert.match(output, /Анна Волкова/)
+  assert.match(output, /<v>45292<\/v>/)
+  assert.match(output, /<v>45293<\/v>/)
+  assert.match(output, /r="G2"><v>1234\.50<\/v>/)
+  assert.match(output, /<f>B2\*2<\/f>/)
+  assert.doesNotMatch(output, /<v>2469<\/v>/)
+  assert.match(parts['xl/workbook.xml'], /fullCalcOnLoad="1"/)
+})
+
+test('keeps an unselected cell that shares a string with a business identifier', () => {
+  const ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+  const workbook = inspectWorkbook(sampleWorkbook({
+    'xl/sharedStrings.xml': '<sst xmlns="' + ns + '" count="2" uniqueCount="1"><si><r><rPr><b/></rPr><t>0017</t></r></si></sst>',
+    'xl/worksheets/sheet1.xml': '<worksheet xmlns="' + ns + '"><sheetData>' +
+      '<row r="1"><c r="A1" t="inlineStr"><is><t>Артикул</t></is></c></row>' +
+      '<row r="2"><c r="A2" t="s"><v>0</v></c><c r="B2" t="s"><v>0</v></c></row></sheetData></worksheet>',
+  }))
+  const parts = exportedParts(workbook, workbook.groups.accounting)
+  assert.match(parts['xl/worksheets/sheet1.xml'], /r="A2" t="inlineStr"><is><r><rPr><b\/><\/rPr><t>00\d{2}/)
+  assert.doesNotMatch(parts['xl/worksheets/sheet1.xml'], /<t>0017<\/t>/)
+  assert.match(parts['xl/worksheets/sheet1.xml'], /r="B2" t="s"><v>0<\/v>/)
+  assert.match(parts['xl/sharedStrings.xml'], /<t>0017<\/t>/)
+})
+
+test('finds reporting rows across periods and keeps period headings out of the list', () => {
+  const ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+  const workbook = inspectWorkbook(sampleWorkbook({
+    'xl/worksheets/sheet2.xml': '<worksheet xmlns="' + ns + '"><sheetData>' +
+      '<row r="1"><c r="A1" t="inlineStr"><is><t>Показатель</t></is></c><c r="B1"><v>2024</v></c><c r="C1"><v>2025</v></c></row>' +
+      '<row r="2"><c r="A2" t="inlineStr"><is><t>Выручка</t></is></c><c r="B2"><v>7000</v></c><c r="C2"><v>8000</v></c></row>' +
+      '</sheetData></worksheet>',
+  }))
+  const values = workbook.groups.accounting.map(item => item.value)
+  assert.ok(values.includes('7000'))
+  assert.ok(values.includes('8000'))
+  assert.ok(!values.includes('2024') && !values.includes('2025'))
+})
+
+test('recognizes full Russian and trailing foreign legal forms', () => {
+  const ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+  const workbook = inspectWorkbook(sampleWorkbook({
+    'xl/worksheets/sheet2.xml': '<worksheet xmlns="' + ns + '"><sheetData><row r="1">' +
+      '<c r="A1" t="inlineStr"><is><t>от Общества с ограниченной ответственностью «Волна»</t></is></c>' +
+      '<c r="B1" t="inlineStr"><is><t>Client: Harbor Works Ltd.</t></is></c></row></sheetData></worksheet>',
+  }))
+  const names = workbook.groups.organizations.map(item => item.value)
+  assert.ok(names.includes('Общества с ограниченной ответственностью «Волна»'))
+  assert.ok(names.includes('Harbor Works Ltd.'))
+})
+
+test('masks company contact details as whole values', () => {
+  const ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+  const workbook = inspectWorkbook(sampleWorkbook({
+    'xl/worksheets/sheet2.xml': '<worksheet xmlns="' + ns + '"><sheetData><row r="1">' +
+      '<c r="A1" t="inlineStr"><is><t>Юридический адрес: Москва, улица Полевая, дом 7; Сайт компании: https://company7.example</t></is></c>' +
+      '<c r="B1" t="inlineStr"><is><t>Телефон компании</t></is></c>' +
+      '</row><row r="2"><c r="B2"><v>79991234567</v></c></row></sheetData></worksheet>',
+  }))
+  const output = exportedParts(workbook, workbook.groups.organizations)['xl/worksheets/sheet2.xml']
+  assert.match(output, /Юридический адрес: \p{L}+; Сайт компании: \p{L}+<\/t>/u)
+  assert.match(output, /r="B2"><v>\d{11}<\/v>/)
+  assert.doesNotMatch(output, /79991234567/)
+})
+
 test('finds people and organizations across visible and hidden sheets', () => {
   const workbook = inspectWorkbook(sampleWorkbook())
   assert.equal(workbook.sheetCount, 2)

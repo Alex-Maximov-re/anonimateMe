@@ -1,4 +1,5 @@
 import { version } from '../package.json'
+import { normalize } from './names.js'
 import './style.css'
 
 const byId = id => document.getElementById(id)
@@ -10,14 +11,20 @@ const drop = byId('drop')
 const picked = byId('picked')
 const anonymize = byId('anonymize')
 const review = byId('review')
-const matches = byId('matches')
-const toggleMatches = byId('toggle-matches')
 const download = byId('download')
 const status = byId('status')
 const downloadStatus = byId('download-status')
 const error = byId('error')
 const phrase = byId('phrase')
-const choices = new Map()
+const phraseGroup = byId('phrase-group')
+const panels = new Map(Array.from(document.querySelectorAll('[data-group]'), panel => [
+  panel.dataset.group, {
+    choices: new Map(),
+    list: panel.querySelector('.match-list'),
+    toggle: panel.querySelector('.match-toggle'),
+    empty: panel.querySelector('.match-empty'),
+  },
+]))
 const formatNumber = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 })
 let selectedFile
 let worker
@@ -35,8 +42,10 @@ function selectFile(file) {
   selectedFile = undefined
   pendingDownload = false
   review.hidden = true
-  choices.clear()
-  matches.replaceChildren()
+  for (const { choices, list } of panels.values()) {
+    choices.clear()
+    list.replaceChildren()
+  }
   status.textContent = ''
   downloadStatus.textContent = ''
   phrase.value = ''
@@ -64,30 +73,34 @@ function selectFile(file) {
 }
 
 function updateSelection() {
-  const selectedCount = Array.from(choices.values()).filter(choice => choice.checked).length
-  toggleMatches.hidden = choices.size === 0
-  toggleMatches.textContent = selectedCount === choices.size ? 'Снять все отметки' : 'Выбрать все'
-  download.disabled = pendingDownload || selectedCount === 0
+  let total = 0
+  for (const { choices, toggle, empty } of panels.values()) {
+    const selectedCount = Array.from(choices.values()).filter(({ checkbox }) => checkbox.checked).length
+    toggle.hidden = choices.size === 0
+    empty.hidden = choices.size !== 0
+    toggle.textContent = selectedCount === choices.size ? 'Снять все отметки' : 'Выбрать все'
+    total += selectedCount
+  }
+  download.disabled = pendingDownload || total === 0
 }
 
-function addChoice(value) {
-  const name = value.trim().replace(/\s+/gu, ' ')
-  const key = name.toLowerCase()
-  if (!name) return
+function addChoice(item) {
+  const { list, choices } = panels.get(item.category)
+  const key = normalize(item.value)
+  if (!key) return
   const existing = choices.get(key)
   if (existing) {
-    existing.checked = true
+    existing.checkbox.checked = true
     return
   }
   const checkbox = document.createElement('input')
   checkbox.type = 'checkbox'
   checkbox.checked = true
-  checkbox.value = name
   checkbox.addEventListener('change', updateSelection)
   const label = document.createElement('label')
-  label.append(checkbox, document.createTextNode(name))
-  matches.append(label)
-  choices.set(key, checkbox)
+  label.append(checkbox, document.createTextNode(item.value))
+  list.append(label)
+  choices.set(key, { checkbox, item })
 }
 
 function save({ filename, bytes }) {
@@ -107,11 +120,12 @@ function handleResult({ data }) {
   status.textContent = ''
   pendingDownload = false
   if (data.type === 'review') {
-    for (const candidate of data.candidates) addChoice(candidate)
+    const candidates = Object.values(data.groups).flat()
+    for (const candidate of candidates) addChoice(candidate)
     review.hidden = false
-    byId('review-description').textContent = 'Листов в книге: ' + data.sheetCount + '. ' + (data.candidates.length
+    byId('review-description').textContent = 'Листов в книге: ' + data.sheetCount + '. ' + (candidates.length
       ? 'Снимите отметки с лишних совпадений и добавьте пропущенные.'
-      : 'Совпадений пока нет. Добавьте слова или фразы для замены.')
+      : 'Добавьте значения для замены вручную.')
     byId('content-notice').hidden = !data.hasAdditionalContent
     byId('review-title').focus()
   } else if (data.type === 'download') {
@@ -166,24 +180,32 @@ document.addEventListener('drop', event => {
   drop.classList.remove('dragging')
   if (event.dataTransfer.files.length) selectFile(event.dataTransfer.files[0])
 })
-toggleMatches.addEventListener('click', () => {
-  const checkboxes = Array.from(choices.values())
-  const checked = checkboxes.some(choice => !choice.checked)
-  for (const checkbox of checkboxes) checkbox.checked = checked
-  updateSelection()
-})
+for (const { choices, toggle } of panels.values()) {
+  toggle.addEventListener('click', () => {
+    const checked = Array.from(choices.values()).some(({ checkbox }) => !checkbox.checked)
+    for (const { checkbox } of choices.values()) checkbox.checked = checked
+    updateSelection()
+  })
+}
 byId('manual').addEventListener('submit', event => {
   event.preventDefault()
-  if (!phrase.value.trim()) return
-  addChoice(phrase.value)
+  const value = phrase.value.trim()
+  if (!value) return
+  const category = phraseGroup.value
+  addChoice({ category, value, kind: category !== 'people' && /\d/u.test(value) ? 'manual' : 'name' })
   updateSelection()
   phrase.value = ''
   phrase.focus()
 })
 download.addEventListener('click', () => {
-  const names = Array.from(choices.values()).filter(choice => choice.checked).map(choice => choice.value)
+  const selections = []
+  for (const { choices } of panels.values()) {
+    for (const { checkbox, item } of choices.values()) {
+      if (checkbox.checked) selections.push(item)
+    }
+  }
   pendingDownload = true
   updateSelection()
   downloadStatus.textContent = 'Готовим файл…'
-  worker.postMessage({ type: 'export', names })
+  worker.postMessage({ type: 'export', selections })
 })

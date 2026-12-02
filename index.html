@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Замена имён и названий в Excel прямо в браузере.">
+    <meta name="description" content="Анонимизация имён, реквизитов и отчётных данных Excel прямо в браузере.">
     <meta name="theme-color" content="#f4f7f5">
     <title>Анонимизация Excel</title>
   </head>
@@ -17,7 +17,7 @@
     <main class="shell">
       <div class="intro">
         <h1>Анонимизация Excel</h1>
-        <p>Замените имена и названия в книге Excel случайными словами.</p>
+        <p>Замените имена, реквизиты организаций и отчётные данные в книге Excel.</p>
       </div>
       <div class="layout">
         <section class="panel upload" aria-labelledby="upload-title">
@@ -44,13 +44,36 @@
           <section class="review" id="review" hidden aria-labelledby="review-title">
             <h2 id="review-title" tabindex="-1">Проверьте совпадения</h2>
             <p id="review-description"></p>
-            <p class="notice" id="content-notice" hidden>В дополнительных данных книги могут остаться исходные имена. Проверьте вложения, внешние ссылки, кэш сводных таблиц и сведения об учётных записях.</p>
-            <button class="text-button match-toggle" type="button" id="toggle-matches" aria-controls="matches" hidden>Выбрать все</button>
-            <div class="match-list" id="matches" aria-label="Имена и названия"></div>
+            <p class="notice" id="content-notice" hidden>Исходные значения могут остаться во вложениях, внешних ссылках, кэше диаграмм и сводных таблиц, а также в данных учётных записей.</p>
+            <div class="match-groups">
+              <section class="match-group" data-group="organizations" aria-labelledby="organizations-title">
+                <h3 id="organizations-title">Организации</h3>
+                <button class="text-button match-toggle" type="button" aria-controls="organizations-list" hidden>Выбрать все</button>
+                <div class="match-list" id="organizations-list"></div>
+                <p class="match-empty">Совпадений нет.</p>
+              </section>
+              <section class="match-group" data-group="people" aria-labelledby="people-title">
+                <h3 id="people-title">Имена людей</h3>
+                <button class="text-button match-toggle" type="button" aria-controls="people-list" hidden>Выбрать все</button>
+                <div class="match-list" id="people-list"></div>
+                <p class="match-empty">Совпадений нет.</p>
+              </section>
+              <section class="match-group" data-group="accounting" aria-labelledby="accounting-title">
+                <h3 id="accounting-title">Бухгалтерские и отчётные данные</h3>
+                <button class="text-button match-toggle" type="button" aria-controls="accounting-list" hidden>Выбрать все</button>
+                <div class="match-list" id="accounting-list"></div>
+                <p class="match-empty">Совпадений нет.</p>
+              </section>
+            </div>
             <form class="manual" id="manual">
-              <label for="phrase">Добавить имя или название</label>
+              <label for="phrase">Добавить значение</label>
               <div class="field-row">
-                <input id="phrase" maxlength="180" required placeholder="Например, Лунный проект">
+                <input id="phrase" maxlength="180" required>
+                <select id="phrase-group" aria-label="Категория значения">
+                  <option value="organizations">Организации</option>
+                  <option value="people">Имена людей</option>
+                  <option value="accounting">Отчётные данные</option>
+                </select>
                 <button class="secondary" type="submit">Добавить</button>
               </div>
             </form>
@@ -63,8 +86,8 @@
           <h2 id="guide-title">Что будет заменено</h2>
           <ul>
             <li>Имена и ФИО</li>
-            <li>Названия организаций</li>
-            <li>Другие названия из книги</li>
+            <li>Названия и реквизиты организаций</li>
+            <li>Показатели, счета и номера документов</li>
           </ul>
           <p>Одинаковые имена получают одну замену во всей книге. После проверки файл скачается с суффиксом <span>_anonimated</span>.</p>
           <p class="local-note">Исходная книга остаётся на вашем устройстве.</p>
