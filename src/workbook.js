@@ -218,9 +218,12 @@ function readCell(cell, { sharedStrings, dateStyles }) {
 function scanCells(parts, visit) {
   for (const sheet of parts.sheets) {
     const columns = new Map()
+    let previousRow = 0
     for (const row of elements(sheet, 'row')) {
+      const rowNumber = Number(row.getAttribute('r'))
       const cells = children(row, 'c').map(cell => readCell(cell, parts))
-      if (cells.every(item => !item.text)) columns.clear()
+      if ((previousRow && rowNumber > previousRow + 1) || cells.every(item => !item.text)) columns.clear()
+      previousRow = rowNumber
       for (let index = 0; index < cells.length; index++) {
         const item = cells[index]
         const { column } = item
@@ -232,6 +235,7 @@ function scanCells(parts, visit) {
             const isPairedValue = item.heading.kind === 'data' && next?.text && !next.heading &&
               !next.date && !next.formula && (next.number || /\d|@|https?:/iu.test(next.text) ||
                 (item.heading.wholeText && /[:=]\s*$/u.test(text))) &&
+              item.heading.accepts?.(next.text.trim()) !== false &&
               !columns.has(next.column)
             if (isPairedValue) {
               next.inlineHeading = item.heading
@@ -249,7 +253,7 @@ function scanCells(parts, visit) {
           } else {
             hits.push(...labeledData(item.text))
             const heading = item.inlineHeading ?? columns.get(column)
-            if (heading && !hits.length &&
+            if (heading && !hits.length && heading.accepts?.(text) !== false &&
               (heading.kind === 'data' ? (item.number || isNameValue(text) || /\d/u.test(text)) : !item.number && isNameValue(text))) {
               const start = item.text.indexOf(text)
               hits.push({ ...heading, value: text, start, end: start + text.length })

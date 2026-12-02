@@ -9,6 +9,47 @@ function exportedParts(workbook, names) {
   return Object.fromEntries(Object.entries(parts).map(([name, bytes]) => [name, strFromU8(bytes)]))
 }
 
+test('excludes report captions and short numbers from company matches', () => {
+  const ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+  const rows = [
+    ['Организация', 'ИНН', 'Реквизиты', 'ОКВЭД', 'БИК'],
+    ['Северный завод', '7701234567', 'КПП: 770101001', '62.01', 'HSBKKZKX'],
+    ['Топливо - Уголь', '2', 'Топливо - Мазут'],
+    ['Топливо - Дизтопливо', 'ИНН: 2', 'Топливо - Прочее (в том числе торф и пр.)'],
+    ['Прочие', '', 'Сворачивание НДС по авансам, полученным от иных контрагентов'],
+    ['Сворачивание НДС по авансам, полученным от иных контрагентов'],
+    ['ООО «Топливо - Уголь»'],
+  ]
+  const sheet = '<worksheet xmlns="' + ns + '"><sheetData>' + rows.map((row, i) =>
+    '<row r="' + (i + 1) + '">' + row.map((value, j) => value
+      ? '<c r="' + 'ABCDE'[j] + (i + 1) + '" t="inlineStr"><is><t>' + value + '</t></is></c>' : '',
+    ).join('') + '</row>',
+  ).join('') + '</sheetData></worksheet>'
+  const workbook = inspectWorkbook(sampleWorkbook({ 'xl/worksheets/sheet2.xml': sheet }))
+  const names = workbook.groups.organizations.map(item => item.value)
+  for (const [name, code] of [['Северный завод', '7701234567'], ['ООО «Топливо - Уголь»', '770101001']]) {
+    assert.ok(names.includes(name) && names.includes(code))
+  }
+  assert.ok(names.includes('62.01') && names.includes('HSBKKZKX'))
+  assert.ok(!names.some(value => /^топливо|^прочие$|^сворачивание|^2$/iu.test(value)), names.join(', '))
+  const output = exportedParts(workbook, workbook.groups.organizations)['xl/worksheets/sheet2.xml']
+  assert.match(output, /<t>Топливо - Уголь<\/t>/)
+  assert.match(output, /<t>ИНН: 2<\/t>/)
+})
+
+test('ends a company column at a new section or a skipped blank row', () => {
+  const ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+  const rows = [[1, 'Организация'], [2, 'Северный завод'], [3, 'Статья затрат'], [4, 'Электроэнергия'],
+    [6, 'Организация'], [7, 'Южный завод'], [10, 'Арендная плата']]
+  const sheet = '<worksheet xmlns="' + ns + '"><sheetData>' + rows.map(([row, value]) =>
+    '<row r="' + row + '"><c r="A' + row + '" t="inlineStr"><is><t>' + value + '</t></is></c></row>',
+  ).join('') + '</sheetData></worksheet>'
+  const workbook = inspectWorkbook(sampleWorkbook({ 'xl/worksheets/sheet2.xml': sheet }))
+  const names = workbook.groups.organizations.map(item => item.value)
+  assert.ok(names.includes('Северный завод') && names.includes('Южный завод'))
+  assert.ok(!names.some(value => /статья затрат|электроэнергия|арендная плата/iu.test(value)), names.join(', '))
+})
+
 test('groups contextual business data and keeps selected numbers numeric', () => {
   const ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
   const sheet = '<worksheet xmlns="' + ns + '"><sheetData>' +
