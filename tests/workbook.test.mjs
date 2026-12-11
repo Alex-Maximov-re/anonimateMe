@@ -9,6 +9,23 @@ function exportedParts(workbook, names) {
   return Object.fromEntries(Object.entries(parts).map(([name, bytes]) => [name, strFromU8(bytes)]))
 }
 
+test('masks a business group name inside a report caption', () => {
+  const ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+  const workbook = inspectWorkbook(sampleWorkbook({
+    'xl/worksheets/sheet2.xml': '<worksheet xmlns="' + ns + '"><sheetData><row r="1">' +
+      '<c r="A1" t="inlineStr"><is><t>По контрагентам, входящим в Группу РусГидро (с НДС)</t></is></c>' +
+      '<c r="B1" t="inlineStr"><is><t>Данные РусГидро и группы поставщиков</t></is></c>' +
+      '</row></sheetData></worksheet>',
+  }))
+  const organizations = workbook.groups.organizations
+  assert.ok(organizations.some(item => item.value === 'РусГидро'))
+  assert.ok(!organizations.some(item => /поставщиков/i.test(item.value)))
+  const sheet = exportedParts(workbook, organizations)['xl/worksheets/sheet2.xml']
+  const replacement = sheet.match(/в Группу (\p{L}+) \(с НДС\)/u)?.[1]
+  assert.ok(replacement && replacement !== 'РусГидро')
+  assert.ok(sheet.includes('Данные ' + replacement + ' и группы поставщиков'))
+})
+
 test('excludes report captions and short numbers from company matches', () => {
   const ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
   const rows = [

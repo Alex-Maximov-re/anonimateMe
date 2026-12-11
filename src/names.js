@@ -34,6 +34,10 @@ const trailingOrganization = new RegExp(
   '(?<![\\p{L}\\p{N}_])' + organizationWord + '(?:[ \\t]+' + organizationWord + '){0,3}?,?' +
   '[ \\t]+(?:LLC|L\\.?L\\.?C|LLP|Ltd|Inc|Corp|Corporation|GmbH|PLC|JSC|S\\.A)\\.?(?![\\p{L}\\p{N}_])', 'gu',
 )
+const businessGroupName = new RegExp(
+  '(?<=(?<![\\p{L}\\p{N}_])[Гг]рупп(?:а|ы|е|у|ой)[\\p{Zs}\\t]+(?:компаний[\\p{Zs}\\t]+)?)' +
+  '(?=\\p{Lu})' + organizationWord, 'gu',
+)
 const summary = /^(?:всего|итог[ои]?|сумма|total|subtotal)(?:[:.]|\s|$)/iu
 const words = 'Агат Айва Альфа Астра Атлас Багет Базальт Бамбук Барвинок Берилл Бисер Бук Буревестник Валенок Вереск Ветер Вишня Волна Вулкан Галька Гейзер Гиацинт Горизонт Гранат Графит Гроза Дуб Дюна Ель Жасмин Жёлудь Жимолость Заир Зефир Зима Иволга Изумруд Иней Ирис Искра Калина Камыш Кедр Клевер Клен Коралл Космос Кристалл Лагуна Лаванда Лазурь Лайм Ландыш Лён Лилия Лотос Луна Магма Малахит Манго Миндаль Молния Мрамор Мята Нарцисс Облако Обсидиан Олива Оникс Опал Орбита Орхидея Осина Папоротник Парус Песок Пион Пихта Платан Плющ Прибой Пурпур Ракита Рассвет Риф Роса Рубин Сапфир Свирель Север Слива Слюда Снег Соболь Сокол Сосна Сфера Топаз Туман Тундра Утёс Факел Фиалка Финик Флюорит Халцедон Хвоя Цапля Цитрин Чайка Черёмуха Шёлк Эдельвейс Эфир Юпитер Яблоня Ялта Янтарь Ясень'.split(' ')
 
@@ -43,7 +47,7 @@ export function normalize(text) {
 
 export function automaticNames(text) {
   const organizations = []
-  for (const match of [...text.matchAll(organization), ...text.matchAll(trailingOrganization)]
+  for (const match of [...text.matchAll(organization), ...text.matchAll(trailingOrganization), ...text.matchAll(businessGroupName)]
     .sort((a, b) => a.index - b.index || b[0].length - a[0].length)) {
     const previous = organizations.at(-1)
     if (!previous || match.index >= previous.index + previous[0].length) organizations.push(match)
